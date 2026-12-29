@@ -1,0 +1,37 @@
+# The full gate in the project's own dev image (docs/development.md). Started by hand; locally, a change runs only
+# the checks and tests it can affect.
+name: ci
+
+on: workflow_dispatch
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROFILES: dev
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Build the dev image
+        run: docker compose build dev
+
+      - name: Python format and lint
+        run: docker compose run --rm dev sh -c "ruff format --check . && ruff check ."
+
+      # A fresh runner has no testmon data, so every test runs.
+      - name: Python tests (full suite)
+        run: docker compose run --rm dev pytest
+
+      - name: Python audit
+        run: docker compose run --rm --entrypoint uv dev audit --locked --preview-features audit-command
+
+      - name: UI install
+        run: docker compose run --rm -w /work/frontend dev pnpm install --frozen-lockfile
+
+      - name: UI lint, types, tests, audit, build
+        run: >-
+          docker compose run --rm -w /work/frontend dev sh -c
+          "pnpm run lint && pnpm run typecheck && pnpm test && pnpm audit && pnpm run build"
+
+      - name: App image
+        run: docker compose build app

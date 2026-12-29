@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.testmondata*
+.ruff_cache/
+build/
+dist/
+
+# The web UI is built into the image (Dockerfile, web stage) and by `pnpm run build` for a local run
+src/local_asr/web/
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# Runtime data and anything that stays on this machine
+local/
+data/
+ai-gauge-results/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+!.env.example

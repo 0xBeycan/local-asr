@@ -1,0 +1,2 @@
+# One package; this file only holds pnpm settings.
+verifyDepsBeforeRun: install

@@ -1,0 +1,47 @@
+# local-asr
+#   docker compose up -d                     the web UI and API on http://127.0.0.1:8000
+#   docker compose run --rm dev <command>    development and tests (docs/development.md)
+name: local-asr
+
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    image: local-asr
+    init: true
+    restart: unless-stopped
+    # Only this computer can reach it. To open it to your network, change the address and set LOCAL_ASR_API_KEY.
+    ports:
+      - 127.0.0.1:${LOCAL_ASR_PORT:-8000}:8000
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      LOCAL_ASR_API_KEY: ${LOCAL_ASR_API_KEY:-}
+      LOCAL_ASR_DEFAULT_MODEL: ${LOCAL_ASR_DEFAULT_MODEL:-local/qwen3-asr-1.7b}
+      LOCAL_ASR_THREADS: ${LOCAL_ASR_THREADS:-0}
+    volumes:
+      - models:/models
+      - data:/data
+
+  dev:
+    profiles: [dev]
+    build:
+      context: .
+      target: dev
+    image: local-asr-dev
+    init: true
+    environment:
+      LOCAL_ASR_DATA: /work/local/data
+    volumes:
+      - .:/work
+      - venv:/opt/venv
+      - node-modules:/work/frontend/node_modules
+      - cache:/cache
+      - models:/models
+
+volumes:
+  models:
+  data:
+  venv:
+  node-modules:
+  cache:

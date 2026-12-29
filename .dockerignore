@@ -1,0 +1,12 @@
+# The runtime image copies pyproject.toml, uv.lock, README.md, LICENSE, src/ and frontend/; nothing else.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!frontend/
+src/local_asr/web/
+**/__pycache__/
+frontend/node_modules/
+frontend/dist/
