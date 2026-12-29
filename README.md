@@ -29,6 +29,13 @@ Open <http://127.0.0.1:8000>. Drop a file, pick a model, and read, play or downl
 On first use, a local model and the aligner download into the `models` volume. The 1.7B model is about 4.1 GB in bf16,
 the 0.6B model about 1.6 GB, and the aligner about 1.8 GB. Later runs start right away.
 
+The `models` volume lives on Docker's own disk, which is often small on macOS and Windows. To keep the models in your
+Hugging Face cache instead (and reuse what `hf download` already fetched there):
+
+```sh
+LOCAL_ASR_MODELS_DIR=$HOME/.cache/huggingface docker compose up -d
+```
+
 **Apple Silicon:** containers cannot reach the Apple GPU, so in Docker the models run on the CPU. To use the GPU (MPS),
 run the app without Docker; see [Running without Docker](#running-without-docker).
 
@@ -135,6 +142,7 @@ Environment variables (the compose file passes the common ones):
 | `LOCAL_ASR_DATA` | `/data` in the image | Jobs and settings |
 | `HF_HOME` | `/models` in the image | Model cache |
 | `LOCAL_ASR_PORT` | `8000` | Host port (compose only) |
+| `LOCAL_ASR_MODELS_DIR` | the `models` volume | Host folder mounted as the model cache (compose only) |
 
 ## Languages
 

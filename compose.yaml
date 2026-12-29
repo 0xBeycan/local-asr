@@ -20,7 +20,8 @@ services:
       LOCAL_ASR_DEFAULT_MODEL: ${LOCAL_ASR_DEFAULT_MODEL:-local/qwen3-asr-1.7b}
       LOCAL_ASR_THREADS: ${LOCAL_ASR_THREADS:-0}
     volumes:
-      - models:/models
+      # LOCAL_ASR_MODELS_DIR: a folder such as ~/.cache/huggingface instead of the `models` volume (README.md)
+      - ${LOCAL_ASR_MODELS_DIR:-models}:/models
       - data:/data
 
   dev:
