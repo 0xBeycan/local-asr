@@ -30,6 +30,22 @@ def test_segments_break_at_a_long_pause():
     assert [s.text for s in build_segments("one two three", ws)] == ["one two", "three"]
 
 
+def test_segments_never_pass_max_chars():
+    names = [f"word{i:02d}" for i in range(40)]
+    ws = words(*((n, i * 0.3, i * 0.3 + 0.25) for i, n in enumerate(names)))
+    segments = build_segments(" ".join(names), ws, max_chars=30, max_seconds=60)
+    assert all(len(s.text) <= 30 for s in segments)
+    assert " ".join(s.text for s in segments) == " ".join(names)
+
+
+def test_segments_end_at_a_clause_once_half_full():
+    text = "one two three four, five, six"
+    names = ["one", "two", "three", "four", "five", "six"]
+    ws = words(*((n, i * 0.3, i * 0.3 + 0.25) for i, n in enumerate(names)))
+    texts = [s.text for s in build_segments(text, ws, max_chars=30)]
+    assert texts == ["one two three four,", "five, six"]
+
+
 def test_segments_fall_back_to_words_when_text_and_words_differ():
     ws = words(("alpha", 0.0, 0.2), ("beta", 0.3, 0.5))
     assert build_segments("completely different text here", ws) == [Segment(0.0, 0.5, "alpha beta")]

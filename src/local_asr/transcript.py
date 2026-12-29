@@ -149,9 +149,9 @@ def build_segments(
 ) -> list[Segment] | None:
     """Subtitle-sized segments from a transcript and the aligner's word times.
 
-    A segment ends after sentence punctuation, before a pause longer than `max_gap`, or once it is long and a clause
-    ends. When the words do not match the text one to one, the segments come from the words alone (no punctuation),
-    or None when `fallback` is off.
+    A segment ends after sentence punctuation, after a clause once it is half full, before a pause longer than
+    `max_gap`, and before the word that would take it past `max_chars` or `max_seconds`. When the words do not match
+    the text one to one, the segments come from the words alone (no punctuation), or None when `fallback` is off.
     """
     units = [(sep, unit) for sep, unit in split_units(text) if any(is_kept(c) for c in unit)]
     if len(units) != len(words):
@@ -172,13 +172,13 @@ def build_segments(
             gap = word.start - current[-1][2].end
             length = sum(len(s) + len(u) for s, u, _ in current)
             span = word.end - current[0][2].start
-            if gap > max_gap or length + len(unit) > max_chars * 1.5 or span > max_seconds * 1.5:
+            if gap > max_gap or length + len(sep) + len(unit) > max_chars or span > max_seconds:
                 close()
         current.append((sep, unit, word))
         length = sum(len(s) + len(u) for s, u, _ in current)
         span = word.end - current[0][2].start
         if unit.endswith(SENTENCE_END) or (
-            (length > max_chars or span > max_seconds) and unit.endswith(CLAUSE_END + SENTENCE_END)
+            (length > max_chars / 2 or span > max_seconds / 2) and unit.endswith(CLAUSE_END)
         ):
             close()
     close()

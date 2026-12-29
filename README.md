@@ -36,8 +36,9 @@ Hugging Face cache instead (and reuse what `hf download` already fetched there):
 LOCAL_ASR_MODELS_DIR=$HOME/.cache/huggingface docker compose up -d
 ```
 
-**Apple Silicon:** containers cannot reach the Apple GPU, so in Docker the models run on the CPU. To use the GPU (MPS),
-run the app without Docker; see [Running without Docker](#running-without-docker).
+**Hardware.** The image ships the CPU build of torch, so in Docker the models run on the CPU, on any machine. On a Mac,
+the Apple GPU (MPS) is used when you run the app without Docker; see [Running without Docker](#running-without-docker).
+An NVIDIA (CUDA) build is not packaged yet.
 
 ## OpenRouter
 
