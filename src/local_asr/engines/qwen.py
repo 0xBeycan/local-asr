@@ -22,6 +22,14 @@ NAMES = {
 }
 
 
+def _torch():
+    try:
+        import torch
+    except ModuleNotFoundError:
+        raise EngineError("torch is not installed: sync with `--extra cpu` or `--extra cuda` (README.md)") from None
+    return torch
+
+
 class LocalEngine:
     name = "local"
 
@@ -60,9 +68,9 @@ class LocalEngine:
     # -- torch -----------------------------------------------------------------------------------------------------
 
     def device(self) -> str:
+        """The torch device local models run on: LOCAL_ASR_DEVICE, where `auto` means CUDA, then MPS, then CPU."""
         if self._device is None:
-            import torch
-
+            torch = _torch()
             wanted = self.settings.device
             if wanted == "auto":
                 if torch.cuda.is_available():
@@ -119,7 +127,7 @@ class LocalEngine:
 
     def transcribe(self, samples: np.ndarray, request: Request, progress: Progress) -> list[Chunk]:
         """Pieces of at most LOCAL_ASR_CHUNK_SECONDS, each transcribed (and timed, when asked) on its own."""
-        import torch
+        torch = _torch()
 
         ranges = split(samples, self.settings.chunk_seconds)
         with self.lock:
@@ -151,7 +159,7 @@ class LocalEngine:
             return self._align_locked(samples, text, language)
 
     def _align_locked(self, samples: np.ndarray, text: str, language: str) -> list[Word]:
-        import torch
+        torch = _torch()
 
         processor, model = self._load_aligner()
         inputs, word_lists = processor.prepare_forced_aligner_inputs(

@@ -36,9 +36,39 @@ Hugging Face cache instead (and reuse what `hf download` already fetched there):
 LOCAL_ASR_MODELS_DIR=$HOME/.cache/huggingface docker compose up -d
 ```
 
-**Hardware.** The image ships the CPU build of torch, so in Docker the models run on the CPU, on any machine. On a Mac,
-the Apple GPU (MPS) is used when you run the app without Docker; see [Running without Docker](#running-without-docker).
-An NVIDIA (CUDA) build is not packaged yet.
+**Hardware.** The `app` image ships the CPU build of torch, so it runs the models on the CPU, on any machine. On an
+NVIDIA GPU, run the CUDA image instead; see [NVIDIA GPU](#nvidia-gpu). On a Mac, the Apple GPU (MPS) is used when you
+run the app without Docker; see [Running without Docker](#running-without-docker).
+
+## NVIDIA GPU
+
+On a Linux host with an NVIDIA GPU:
+
+```sh
+docker compose --profile cuda up -d app-cuda
+```
+
+This builds `local-asr:cuda`, the same app with torch's CUDA 13.5 build, and gives it one GPU. It uses the same port,
+settings and volumes as `app`, so stop `app` first (`docker compose stop app`). The build downloads over 3 GB of torch
+and NVIDIA CUDA wheels.
+
+The host needs:
+
+- An NVIDIA GPU of the Turing generation or newer: compute capability 7.5 and up on x86_64, 8.0 and up on arm64. These
+  are the GPUs torch 2.16.0's CUDA 13.5 wheels are built for.
+- An NVIDIA driver of version 580 or newer. CUDA 13.5 comes with the R620 driver branch, and NVIDIA's CUDA minor version
+  compatibility runs CUDA 13 applications on drivers from 580 on (see the
+  [CUDA Toolkit release notes](https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/)).
+- The [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
+  which hands the GPU to the container.
+
+The image brings the CUDA libraries itself; the host needs no CUDA Toolkit. To check that the models run on the GPU:
+
+```sh
+curl -s http://127.0.0.1:8000/api/health
+```
+
+The answer has `"device": "cuda"`, and the UI shows `cuda` beside the version.
 
 ## OpenRouter
 
@@ -121,7 +151,7 @@ docker run --rm -v "$PWD:/work" -v local-asr_models:/models local-asr \
 ```
 
 The outputs land beside each file, or in `--out`. Run `local-asr transcribe --help` for every option, and
-`local-asr models` for the model list.
+`local-asr models` for the model list. On an NVIDIA GPU, use the `local-asr:cuda` image and add `--gpus all`.
 
 ## Configuration
 
@@ -134,7 +164,7 @@ Environment variables (the compose file passes the common ones):
 | `LOCAL_ASR_DEFAULT_MODEL` | `local/qwen3-asr-1.7b` | The model the UI and API use when none is given |
 | `LOCAL_ASR_MODELS` | the two Qwen3-ASR models | Local models as `id=repo_or_path,...`, e.g. a mirror or a local folder |
 | `LOCAL_ASR_ALIGNER` | `Qwen/Qwen3-ForcedAligner-0.6B-hf` | Aligner repo or path |
-| `LOCAL_ASR_DEVICE` | `auto` | `auto` (CUDA, then MPS, then CPU), `cpu`, `cuda`, `mps` |
+| `LOCAL_ASR_DEVICE` | `auto` | `auto` (CUDA, then MPS, then CPU), `cpu`, `cuda`, `mps`; `/api/health` reports the one in use |
 | `LOCAL_ASR_DTYPE` | `bfloat16` | `bfloat16`, `float16` or `float32` |
 | `LOCAL_ASR_THREADS` | `0` | CPU threads for torch; 0 lets torch decide |
 | `LOCAL_ASR_CHUNK_SECONDS` | `120` | Longest piece a local model transcribes at once |
@@ -144,6 +174,7 @@ Environment variables (the compose file passes the common ones):
 | `HF_HOME` | `/models` in the image | Model cache |
 | `LOCAL_ASR_PORT` | `8000` | Host port (compose only) |
 | `LOCAL_ASR_MODELS_DIR` | the `models` volume | Host folder mounted as the model cache (compose only) |
+| `TORCH_EXTRA` | `cpu` | The torch the image installs: `cpu` or `cuda` (image build argument; `app-cuda` sets `cuda`) |
 
 ## Languages
 
@@ -162,10 +193,17 @@ You need Python 3.14, [uv](https://docs.astral.sh/uv/), ffmpeg, and Node 26 with
 ```sh
 cd frontend && pnpm install && pnpm run build && cd ..
 mkdir -p src/local_asr/web && cp -r frontend/dist/* src/local_asr/web/
-uv run local-asr serve
+uv run --extra cpu local-asr serve
 ```
 
-On a Mac this uses the Apple GPU (MPS) when it is available.
+torch comes with an extra, and uv installs none by default, so pick one:
+
+- `--extra cpu` on any machine. On a Mac this uses the Apple GPU (MPS) when it is available.
+- `--extra cuda` on Linux with an NVIDIA GPU: `uv run --extra cuda local-asr serve`. The GPU and driver needs are
+  those in [NVIDIA GPU](#nvidia-gpu), without the Container Toolkit.
+
+Pass the same extra to every `uv sync` and `uv run`. Without one, torch is left out and local models fail with
+`torch is not installed`; a `uv sync` without it also removes torch from the venv.
 
 ## Development
 
@@ -174,7 +212,8 @@ Development and tests run in Docker; see [docs/development.md](docs/development.
 Pinned versions:
 
 - Python 3.14.11, uv 0.14.0
-- torch 2.16.0 (CPU build), Transformers 5.27.1, FastAPI 0.169.1
+- torch 2.16.0: the CPU build (`cpu` extra) and the CUDA 13.5 build, `cu135` (`cuda` extra)
+- Transformers 5.27.1, FastAPI 0.169.1
 - Node 26.15.1, pnpm 12.31.0
 - React 19.3.1, Vite 8.4.6, Tailwind CSS 4.3.5, TypeScript 7.1.2
 

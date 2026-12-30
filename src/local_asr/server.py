@@ -81,11 +81,16 @@ def create_app(settings: Settings, transcriber: Transcriber | None = None, start
 
     @app.get("/api/health")
     def health():
+        try:
+            device = transcriber.local.device()
+        except EngineError:
+            device = None  # torch is not installed
         return {
             "status": "ok",
             "version": __version__,
             "auth": bool(settings.api_key),
             "default_model": settings.default_model,
+            "device": device,
             "local_loaded": transcriber.local.loaded(),
             "openrouter": {"key": transcriber.store.key_source(), "catalog_error": transcriber.remote.catalog_error},
         }

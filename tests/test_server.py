@@ -1,4 +1,5 @@
 import base64
+import sys
 import time
 from dataclasses import replace
 
@@ -7,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from local_asr.engines.openrouter import OpenRouterEngine
+from local_asr.engines.qwen import LocalEngine
 from local_asr.server import create_app
 from local_asr.service import SettingsStore, Transcriber
 from tests.conftest import FakeLocal, wav_bytes
@@ -89,6 +91,19 @@ def test_api_key_guards_the_api(settings):
     assert client.get("/api/jobs").status_code == 401
     assert client.get("/api/jobs", headers={"Authorization": "Bearer secret"}).status_code == 200
     assert client.get("/api/health").status_code == 200
+
+
+def test_health_reports_the_device_of_the_local_models(settings):
+    client, _ = make_client(settings, local=FakeLocal(device="cuda"))
+    assert client.get("/api/health").json()["device"] == "cuda"
+
+
+def test_health_without_torch_reports_no_device(settings, monkeypatch):
+    monkeypatch.setitem(sys.modules, "torch", None)  # `import torch` now fails, as in a venv synced without an extra
+    client, _ = make_client(settings, local=LocalEngine(settings))
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json()["device"] is None
 
 
 def test_settings_store_the_openrouter_key(settings):

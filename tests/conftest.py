@@ -27,8 +27,9 @@ class FakeLocal:
 
     name = "local"
 
-    def __init__(self, text: str = "Hello there. General Kenobi."):
+    def __init__(self, text: str = "Hello there. General Kenobi.", device: str = "cpu"):
         self.text = text
+        self.torch_device = device
         self.requests = []
         self.aligned = []
 
@@ -40,6 +41,9 @@ class FakeLocal:
 
     def loaded(self):
         return []
+
+    def device(self):
+        return self.torch_device
 
     def transcribe(self, samples, request, progress):
         self.requests.append(request)

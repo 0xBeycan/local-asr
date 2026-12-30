@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
-# local-asr images (linux/arm64 and linux/amd64, CPU):
-#   runtime  the app users run: `docker compose up` (compose.yaml)
+# local-asr images (linux/arm64 and linux/amd64):
+#   runtime  the app users run: `docker compose up` (compose.yaml). TORCH_EXTRA picks torch: `cpu` (default, any
+#            machine) or `cuda` (NVIDIA GPUs; compose service app-cuda, image local-asr:cuda)
 #   dev      the development and test environment: the project is bind-mounted at /work (docs/development.md)
 
 # -- Node and pnpm -----------------------------------------------------------------------------------------------------
@@ -31,13 +32,15 @@ ENV UV_LINK_MODE=copy \
 
 # -- runtime -----------------------------------------------------------------------------------------------------------
 FROM base AS runtime
+# The pyproject.toml extra that brings torch. The CUDA libraries come with torch's wheels, so the base stays the same.
+ARG TORCH_EXTRA=cpu
 WORKDIR /app
 ENV UV_PROJECT_ENVIRONMENT=/app/.venv PATH=/app/.venv/bin:$PATH
 COPY pyproject.toml uv.lock README.md LICENSE ./
-RUN uv sync --locked --no-dev --no-install-project --no-cache
+RUN uv sync --locked --no-dev --extra "$TORCH_EXTRA" --no-install-project --no-cache
 COPY src ./src
 COPY --from=web /web/dist ./src/local_asr/web
-RUN uv sync --locked --no-dev --no-editable --no-cache \
+RUN uv sync --locked --no-dev --extra "$TORCH_EXTRA" --no-editable --no-cache \
     && useradd --create-home --uid 1000 asr \
     && mkdir -p /models /data \
     && chown asr:asr /models /data
@@ -70,6 +73,6 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     RUFF_CACHE_DIR=/cache/ruff \
     TESTMON_DATAFILE=/cache/.testmondata
 WORKDIR /work
-# Every command first brings the venv in step with uv.lock (a no-op when it already is).
-ENTRYPOINT ["/bin/sh", "-c", "uv sync --locked --quiet && exec \"$@\"", "--"]
+# Every command first brings the venv in step with uv.lock and the `cpu` extra (a no-op when it already is).
+ENTRYPOINT ["/bin/sh", "-c", "uv sync --locked --extra cpu --quiet && exec \"$@\"", "--"]
 CMD ["bash"]

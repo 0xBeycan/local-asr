@@ -60,6 +60,7 @@ export interface Health {
   version: string;
   auth: boolean;
   default_model: string;
+  device: string | null;
   local_loaded: string[];
   openrouter: { key: "env" | "settings" | null; catalog_error: string | null };
 }

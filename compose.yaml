@@ -1,10 +1,11 @@
 # local-asr
-#   docker compose up -d                     the web UI and API on http://127.0.0.1:8000
-#   docker compose run --rm dev <command>    development and tests (docs/development.md)
+#   docker compose up -d                              the web UI and API on http://127.0.0.1:8000
+#   docker compose --profile cuda up -d app-cuda      the same on an NVIDIA GPU (README.md, NVIDIA GPU)
+#   docker compose run --rm dev <command>             development and tests (docs/development.md)
 name: local-asr
 
 services:
-  app:
+  app: &app
     build:
       context: .
       target: runtime
@@ -23,6 +24,25 @@ services:
       # LOCAL_ASR_MODELS_DIR: a folder such as ~/.cache/huggingface instead of the `models` volume (README.md)
       - ${LOCAL_ASR_MODELS_DIR:-models}:/models
       - data:/data
+
+  # The app with torch's CUDA build on one NVIDIA GPU; port, environment and volumes come from `app`, so run one of
+  # the two. The host needs the NVIDIA driver and the NVIDIA Container Toolkit.
+  app-cuda:
+    <<: *app
+    profiles: [cuda]
+    build:
+      context: .
+      target: runtime
+      args:
+        TORCH_EXTRA: cuda
+    image: local-asr:cuda
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
 
   dev:
     profiles: [dev]

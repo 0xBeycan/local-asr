@@ -118,6 +118,7 @@ export function App() {
           {health && (
             <span className="mr-2 hidden items-center gap-1.5 text-xs text-zinc-500 sm:flex">
               <span className="size-2 rounded-full bg-emerald-500" />v{health.version}
+              {health.device && <span title="Where the local models run">· {health.device}</span>}
             </span>
           )}
           <a href="/docs" target="_blank" rel="noreferrer">

@@ -10,10 +10,16 @@ dependencies = [
     "httpx==0.29.0",
     "numpy==2.5.5",
     "python-multipart==0.0.37",
-    "torch==2.16.0",
     "transformers==5.27.1",
     "uvicorn[standard]==0.58.0",
 ]
+
+# torch comes with an extra, one per venv; uv installs none by default, so pass one (`uv sync --extra cpu`).
+#   cpu   any machine; on macOS the same wheel also drives the Apple GPU (MPS)
+#   cuda  Linux with an NVIDIA GPU: torch 2.16.0's newest CUDA build, CUDA 13.5
+[project.optional-dependencies]
+cpu = ["torch==2.16.0"]
+cuda = ["torch==2.16.0"]
 
 [project.scripts]
 local-asr = "local_asr.cli:main"
@@ -21,14 +27,26 @@ local-asr = "local_asr.cli:main"
 [dependency-groups]
 dev = ["pytest==9.2.0", "pytest-testmon==2.4.2", "ruff==0.17.8"]
 
-# torch's CPU build everywhere (Linux wheels on PyPI pull the CUDA stack). macOS gets the same wheel PyPI serves.
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
+# The CPU index has torch's CPU build for Linux (PyPI's Linux wheels pull the CUDA stack) and, for macOS, the same
+# wheel PyPI serves. The cu135 index has the CUDA 13.5 build for Linux (x86_64, arm64) and Windows.
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu135", extra = "cuda" },
+]
+
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
-[tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+[[tool.uv.index]]
+name = "pytorch-cu135"
+url = "https://download.pytorch.org/whl/cu135"
+explicit = true
 
 [build-system]
 requires = ["hatchling==1.33.0"]

@@ -9,7 +9,9 @@ docker compose --profile dev build dev
 docker compose run --rm dev <command>
 ```
 
-Every command first runs `uv sync --locked`, a no-op when the venv already matches `uv.lock`.
+Every command first runs `uv sync --locked --extra cpu`, a no-op when the venv already matches `uv.lock`. The dev
+venv has torch's CPU build; the `cuda` extra is only for the `app-cuda` image and for running on an NVIDIA GPU
+(README.md, NVIDIA GPU).
 
 ## Gate
 
@@ -25,6 +27,7 @@ Every command first runs `uv sync --locked`, a no-op when the venv already match
 | UI audit (after a `pnpm-lock.yaml` change) | `docker compose run --rm -w /work/frontend dev pnpm audit` |
 | UI build | `docker compose run --rm -w /work/frontend dev pnpm run build` |
 | App image | `docker compose build app` |
+| CUDA app image | `docker compose --profile cuda build app-cuda` |
 
 The tests never load a real model: `tests/conftest.py` has a fake local engine and the OpenRouter tests use
 `httpx.MockTransport`. They need ffmpeg, which the image has.
