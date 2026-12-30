@@ -40,6 +40,16 @@ LOCAL_ASR_MODELS_DIR=$HOME/.cache/huggingface docker compose up -d
 NVIDIA GPU, run the CUDA image instead; see [NVIDIA GPU](#nvidia-gpu). On a Mac, the Apple GPU (MPS) is used when you
 run the app without Docker; see [Running without Docker](#running-without-docker).
 
+**Speed and memory,** measured with `local/qwen3-asr-1.7b` plus the aligner (bf16, torch 2.16.0, Transformers 5.27.1)
+on clips of 6 to 91 s, on an Apple M3 Pro with 18 GB:
+
+| Where | Time per clip | Memory |
+|---|---|---|
+| Without Docker, Apple GPU (MPS) | about 0.2x the clip's length: 697 s of audio in 142 s over 48 clips; the first clip, which loads both models, took 24 s | 7.7 GB (process footprint) |
+| Docker, CPU (`LOCAL_ASR_THREADS=4`, 8 CPUs for Docker) | about 8x the clip's length: 47 s of audio in 392 s over 3 clips | 6.3 GiB peak (`docker stats`) |
+
+Both models stay loaded between jobs, which is most of the memory. NVIDIA GPUs are not measured yet.
+
 ## NVIDIA GPU
 
 On a Linux host with an NVIDIA GPU:
